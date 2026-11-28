@@ -871,6 +871,65 @@ describe("required checks", () => {
 });
 
 describe("rebasing and conflicts", () => {
+  it("requires resolved content to be committed and approved before merging", async () => {
+    const [id = ""] = await seed(["Original"]);
+    const draft = await open(f.alice);
+    await rename(f.alice, draft.branch, id, "Draft");
+    const content = f.instance.ctx.content;
+    const main = await content.head(f.spaceId);
+    const original = main && (await content.getEntry(main.id, id));
+    if (!original) throw new Error("expected a page");
+    await content.commit({
+      spaceId: f.spaceId,
+      parent: main?.id,
+      put: { [id]: { ...original, title: "Main" } },
+      message: "Update main",
+    });
+    let isResolvedCheckAllowed = false;
+    await f.instance.ctx.plugin({
+      name: "resolution-check",
+      apply(ctx: Context) {
+        ctx.on("change-request/checks", async (input) => {
+          const page = input.head && (await content.getEntry(input.head, id));
+          input.report({
+            name: "acme.resolved",
+            title: "Resolved content",
+            isRequired: true,
+            status:
+              page && page.title === "Resolved title" && !isResolvedCheckAllowed
+                ? "failure"
+                : "success",
+          });
+        });
+      },
+    });
+    await setWorkflow({ mode: "change-requests", requiredApprovals: 1 });
+    const path = cr(`/${draft.number}`);
+    await f.alice.json("POST", `${path}/request-review`);
+    await f.bob.json("POST", `${path}/approve`);
+    const view = await f.alice.json<ConflictsView>("GET", `${path}/conflicts`);
+    const conflict = view.conflicts[0];
+    if (!conflict) throw new Error("expected a conflict");
+    await f.alice.json("PUT", `${path}/resolutions`, {
+      resolutions: { [conflict.id]: { value: "Resolved title" } },
+    });
+    const pending = await f.alice.json<One>("GET", path);
+    expect(pending.state.canMerge).toBe(false);
+    expect((await f.alice.call("POST", `${path}/merge`)).status).toBe(409);
+    await f.alice.json("POST", `${path}/rebase`);
+    const updated = await f.alice.json<One>("GET", path);
+    expect(updated.changeRequest.approvals).toEqual([]);
+    expect(updated.state.canMerge).toBe(false);
+    expect(await titlesOn(draft.branch)).toEqual(["Resolved title"]);
+    await f.bob.json("POST", `${path}/approve`);
+    const blocked = await f.alice.call("POST", `${path}/merge`);
+    expect(blocked.status).toBe(409);
+    expect((await blocked.json()).code).toBe("change-requests/checks-failed");
+    isResolvedCheckAllowed = true;
+    await f.alice.json("POST", `${path}/merge`);
+    expect(await titlesOn(MAIN_BRANCH)).toEqual(["Resolved title"]);
+  });
+
   it("keeps the last valid resolutions after rejecting an invalid value", async () => {
     const [id = ""] = await seed(["Original"]);
     const draft = await open(f.alice);
@@ -1007,8 +1066,8 @@ describe("rebasing and conflicts", () => {
       resolutions: { [conflict.id]: { value: "One and two" } },
     });
     const ready = await f.bob.json<One>("GET", cr(`/${second.number}`));
-    expect(ready.state).toMatchObject({ conflicts: 0, canMerge: true });
-
+    expect(ready.state).toMatchObject({ conflicts: 0, canMerge: false });
+    await f.bob.json("POST", cr(`/${second.number}/rebase`));
     await f.bob.json("POST", cr(`/${second.number}/merge`));
     expect(await titlesOn(MAIN_BRANCH)).toEqual(["One and two"]);
   });

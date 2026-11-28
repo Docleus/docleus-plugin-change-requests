@@ -22,6 +22,7 @@ const STATUS_BY_SUFFIX: readonly (readonly [string, number])[] = [
   ["/commit-rejected", 409],
   ["/merge-conflict", 409],
   ["/checks-failed", 409],
+  ["/rebase-required", 409],
 ];
 
 function statusOf(code: string): number | undefined {

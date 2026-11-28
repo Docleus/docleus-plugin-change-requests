@@ -138,3 +138,5 @@ Version `0.0.12` supports core and SDK `0.0.11` with matching `>=0.0.11 <0.0.12`
 A close request interrupted during cleanup can be retried to remove its remaining branch or resolution rows. Cleanup compares the recorded branch head atomically and preserves edits made after closing. Once cleanup is complete, another close keeps the existing 409 response.
 
 Conflict resolution values are validated against the current merge before storage. A rejected request preserves the previously saved decisions and keeps the change request available.
+
+Saved conflict resolutions must be committed with Update from main before merging. This changes the draft head, invalidates earlier approvals and lets required checks inspect the resolved content. A direct merge with pending resolutions returns `409 change-requests/rebase-required`.

@@ -497,7 +497,8 @@ export function createOperations(
           caller.canWrite &&
           isMergeAllowed(cr, requiredApprovals) &&
           areRequiredChecksPassing(checks) &&
-          planned.conflicts.length === 0,
+          planned.conflicts.length === 0 &&
+          !(planned.isBehind && Object.keys(resolutions).length > 0),
         canApprove:
           caller.canWrite &&
           cr.status === "open" &&
@@ -707,6 +708,12 @@ export function createOperations(
         assertMergeAllowed(cr);
         if (planned.conflicts.length > 0) {
           return { conflicts: planned.conflicts };
+        }
+        if (planned.isBehind && Object.keys(resolutions).length > 0) {
+          throw new DocleusError(
+            "change-requests/rebase-required",
+            "update from main to commit conflict resolutions before review and merge",
+          );
         }
         const checks = await collectChecks(ctx, space, cr, planned.branch);
         if (!areRequiredChecksPassing(checks)) {
