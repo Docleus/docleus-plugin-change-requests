@@ -31,7 +31,7 @@
     "e2e": "playwright test"
   },
   "peerDependencies": {
-    "@docleus/sdk": ">=0.0.12 <0.0.14",
+    "@docleus/sdk": ">=0.0.13 <0.0.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
