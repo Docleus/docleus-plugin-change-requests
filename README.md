@@ -133,7 +133,7 @@ before 1.0.
 
 ## Compatibility
 
-Version `0.0.14` supports core and SDK `0.0.12` through `0.0.13` with matching `>=0.0.12 <0.0.14` manifest and SDK peer ranges. Use complete distribution `0.0.15` for the repaired first-title editing workflow.
+Version `0.0.14` supports core and SDK `0.0.13` with matching `>=0.0.13 <0.0.14` manifest and SDK peer ranges. Use complete distribution `0.0.15` for the repaired first-title editing workflow.
 
 A close request interrupted during cleanup can be retried to remove its remaining branch or resolution rows. Cleanup compares the recorded branch head atomically and preserves edits made after closing. Once cleanup is complete, another close keeps the existing 409 response.
 
