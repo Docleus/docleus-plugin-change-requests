@@ -1,8 +1,8 @@
 {
   "name": "@docleus/plugin-change-requests",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "engines": {
-    "docleus": ">=0.0.11 <0.0.12"
+    "docleus": ">=0.0.11 <0.0.13"
   },
   "entries": {
     "server": "./dist/server/index.js",
