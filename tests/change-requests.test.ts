@@ -871,6 +871,38 @@ describe("required checks", () => {
 });
 
 describe("rebasing and conflicts", () => {
+  it("keeps the last valid resolutions after rejecting an invalid value", async () => {
+    const [id = ""] = await seed(["Original"]);
+    const draft = await open(f.alice);
+    await rename(f.alice, draft.branch, id, "Draft");
+    const content = f.instance.ctx.content;
+    const head = await content.head(f.spaceId);
+    const entry = head && (await content.getEntry(head.id, id));
+    if (!entry) throw new Error("expected the original page");
+    await content.commit({
+      spaceId: f.spaceId,
+      parent: head?.id,
+      put: { [id]: { ...entry, title: "Main" } },
+      message: "Update main",
+    });
+    const path = cr(`/${draft.number}`);
+    const view = await f.alice.json<ConflictsView>("GET", `${path}/conflicts`);
+    const conflict = view.conflicts[0];
+    if (!conflict) throw new Error("expected a title conflict");
+    const resolutions = { [conflict.id]: { value: "Reviewed title" } };
+    await f.alice.json("PUT", `${path}/resolutions`, { resolutions });
+    const rejected = await f.alice.call("PUT", `${path}/resolutions`, {
+      resolutions: { [conflict.id]: { value: 42 } },
+    });
+    expect(rejected.status).toBe(400);
+    const restored = await f.alice.json<ConflictsView>(
+      "GET",
+      `${path}/conflicts`,
+    );
+    expect(restored.resolutions).toEqual(resolutions);
+    expect((await f.alice.call("GET", path)).status).toBe(200);
+  });
+
   it("updates a change request from main without conflicts", async () => {
     const [a = "", b = ""] = await seed(["A", "B"]);
     const first = await open(f.alice);

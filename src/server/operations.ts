@@ -613,8 +613,14 @@ export function createOperations(
       return inSpace(space, async () => {
         const cr = await visible(space, caller, number);
         if (!isActive(cr)) throw invalidState(cr, "resolve conflicts of");
+        await flush(space, cr);
+        const planned = await plan(space, cr, resolutions);
         await store.setResolutions(space.id, number, resolutions);
-        return conflictsView(space, cr);
+        return {
+          main: planned.mainHead?.id ?? null,
+          conflicts: planned.conflicts,
+          resolutions,
+        };
       });
     },
 
