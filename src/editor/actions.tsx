@@ -76,6 +76,8 @@ export function mergeBlocker(detail: ChangeRequestDetail): string | undefined {
   if (blocking.length > 0) {
     return `Waiting for required checks: ${blocking.map((check) => check.title).join(", ")}.`;
   }
+  if (state.isBehind)
+    return "Update from main to commit conflict resolutions before merging.";
   return "You cannot merge this change request.";
 }
 
