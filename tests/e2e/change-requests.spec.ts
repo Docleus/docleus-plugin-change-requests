@@ -84,6 +84,88 @@ test("one click merges a change request into main", async ({ page }) => {
   await expect(sidebar(page)).toContainText("No open change requests.");
 });
 
+for (const hasFailure of [false, true]) {
+  test(`a first title write retains pending edits while moving to a draft (failure: ${hasFailure})`, async ({
+    page,
+  }) => {
+    const space = await openNewSpace(page);
+    await newPage(page);
+    await writeBody(page, "Seed");
+    const pageId = pageIdOf(page);
+    await mergeFromBar(page);
+    await startEditing(page);
+    let releaseTitle = () => {};
+    let releaseBody = () => {};
+    const titleGate = new Promise<void>((resolve) => {
+      releaseTitle = resolve;
+    });
+    const bodyGate = new Promise<void>((resolve) => {
+      releaseBody = resolve;
+    });
+    const titlePattern = `**/pages/${pageId}?*`;
+    const bodyPattern = `**/pages/${pageId}/body*`;
+    await page.route(titlePattern, async (route) => {
+      if (route.request().method() !== "PATCH") return route.continue();
+      if (hasFailure) {
+        await titleGate;
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({
+            code: "test/title-unavailable",
+            message: "Temporary title failure",
+          }),
+        });
+      }
+      const response = await route.fetch();
+      await titleGate;
+      await route.fulfill({ response });
+    });
+    await page.route(bodyPattern, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      await bodyGate;
+      await route.continue();
+    });
+    try {
+      const titleRequest = page.waitForRequest(
+        (request) =>
+          request.method() === "PATCH" &&
+          request.url().includes(`/pages/${pageId}?`),
+      );
+      const bodyRequest = page.waitForRequest(
+        (request) =>
+          request.method() === "PUT" &&
+          request.url().includes(`/pages/${pageId}/body?`),
+      );
+      const title = page.locator("h1.title");
+      await title.fill("Retain this title");
+      await title.press("Enter");
+      await titleRequest;
+      await editorBody(page).click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(" and pending text");
+      releaseTitle();
+      await expect(page).toHaveURL(/branch=cr%2F2/);
+      await bodyRequest;
+      await expect(editorBody(page)).toContainText("Seed and pending text");
+      await expect(title).toHaveText("Retain this title");
+      releaseBody();
+      await expect(bar(page).locator(".save-state")).toHaveText("Saved");
+      await page.unroute(titlePattern);
+      await done(page);
+      await startEditing(page);
+      await expect(title).toHaveText("Retain this title");
+      expect(await storedText(page, space, pageId, "cr/2")).toBe(
+        "Seed and pending text",
+      );
+    } finally {
+      releaseTitle();
+      releaseBody();
+      await page.unrouteAll({ behavior: "wait" });
+    }
+  });
+}
+
 test("Done retains a failed body save until a successful retry", async ({
   page,
 }) => {
