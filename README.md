@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" /></a>
-  <img alt="Public preview in preparation" src="https://img.shields.io/badge/preview-0.0.15-cfcfcf?style=flat-square" />
+  <img alt="Public preview in preparation" src="https://img.shields.io/badge/preview-0.0.16-cfcfcf?style=flat-square" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square" />
   <a href="https://docleus.io"><img alt="Online documentation" src="https://img.shields.io/badge/docs-docleus.io-111111?style=flat-square" /></a>
 </p>
@@ -133,7 +133,7 @@ before 1.0.
 
 ## Compatibility
 
-Version `0.0.15` supports core and SDK `0.0.13` through `0.0.14` with matching `>=0.0.13 <0.0.15` manifest and SDK peer ranges. Distribution `0.0.16` delivers the complete repaired source set and container.
+Version `0.0.16` supports core and SDK `0.0.13` through `0.0.15` with matching `>=0.0.13 <0.0.16` manifest and SDK peer ranges. Distribution `0.0.17` delivers the complete repaired source set and container.
 
 A close request interrupted during cleanup can be retried to remove its remaining branch or resolution rows. Cleanup compares the recorded branch head atomically and preserves edits made after closing. Once cleanup is complete, another close keeps the existing 409 response.
 
